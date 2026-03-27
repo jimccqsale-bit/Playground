@@ -1,0 +1,18 @@
+.DS_Store
+**/.DS_Store
+
+# Local tooling/workspace state
+.openclaw/
+memory/
+
+# Secrets
+.env
+**/.env
+
+# Logs
+*.log
+**/*.log
+
+# Runtime/customer data
+/whatsapp_ai_workflow/free_local_rule_based/data/
+/whatsapp_ai_workflow/free_local_rule_based/tmp/

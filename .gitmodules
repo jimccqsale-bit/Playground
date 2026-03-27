@@ -1,0 +1,3 @@
+[submodule "whatsapp_ai_workflow/free_local_rule_based"]
+	path = whatsapp_ai_workflow/free_local_rule_based
+	url = git@github.com:jimccqsale-bit/whatsapp-importer-screener.git

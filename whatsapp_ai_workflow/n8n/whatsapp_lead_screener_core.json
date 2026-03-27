@@ -1,0 +1,294 @@
+{
+  "name": "YZ Spare Parts - WhatsApp AI Lead Screener (Core)",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ],
+      "id": "1c9a5b0d-f1d2-4f52-a865-3f7da3d4a001",
+      "name": "WhatsApp Trigger",
+      "webhookId": "replace-this-after-import",
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "__SET_IN_N8N__",
+          "name": "WhatsApp OAuth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $json;\nconst msg = payload.messages?.[0] ?? {};\nconst contact = payload.contacts?.[0] ?? {};\nconst waId = String(msg.from || contact.wa_id || '');\nconst profileName = contact.profile?.name || '';\nconst phoneNumberId = payload.metadata?.phone_number_id || '';\nconst messageType = msg.type || 'unknown';\n\nlet text = '';\nif (msg.text?.body) text = msg.text.body;\nelse if (msg.interactive?.button_reply?.title) text = msg.interactive.button_reply.title;\nelse if (msg.interactive?.list_reply?.title) text = msg.interactive.list_reply.title;\nelse if (msg.button?.text) text = msg.button.text;\nelse if (msg.image?.caption) text = msg.image.caption;\nelse if (msg.document?.caption) text = msg.document.caption;\nelse if (msg.video?.caption) text = msg.video.caption;\ntext = String(text || '').trim();\n\nfunction guessByPrefix(id) {\n  const rules = [\n    ['593', 'Ecuador', 'es'],\n    ['595', 'Paraguay', 'es'],\n    ['598', 'Uruguay', 'es'],\n    ['591', 'Bolivia', 'es'],\n    ['996', 'Kyrgyzstan', 'ky'],\n    ['971', 'United Arab Emirates', 'ar'],\n    ['966', 'Saudi Arabia', 'ar'],\n    ['964', 'Iraq', 'ar'],\n    ['974', 'Qatar', 'ar'],\n    ['973', 'Bahrain', 'ar'],\n    ['968', 'Oman', 'ar'],\n    ['965', 'Kuwait', 'ar'],\n    ['962', 'Jordan', 'ar'],\n    ['961', 'Lebanon', 'ar'],\n    ['593', 'Ecuador', 'es'],\n    ['598', 'Uruguay', 'es'],\n    ['595', 'Paraguay', 'es'],\n    ['55', 'Brazil', 'pt'],\n    ['54', 'Argentina', 'es'],\n    ['56', 'Chile', 'es'],\n    ['57', 'Colombia', 'es'],\n    ['58', 'Venezuela', 'es'],\n    ['51', 'Peru', 'es'],\n    ['52', 'Mexico', 'es'],\n    ['34', 'Spain', 'es'],\n    ['20', 'Egypt', 'ar'],\n    ['212', 'Morocco', 'ar'],\n    ['213', 'Algeria', 'ar'],\n    ['216', 'Tunisia', 'ar'],\n    ['218', 'Libya', 'ar'],\n    ['44', 'United Kingdom', 'en'],\n    ['1', 'United States/Canada', 'en']\n  ];\n\n  for (const [prefix, country, language] of rules) {\n    if (id.startsWith(prefix)) return { country, language };\n  }\n\n  if (id.startsWith('7')) {\n    if (/^7(6|7)/.test(id)) return { country: 'Kazakhstan', language: 'kk' };\n    return { country: 'Russia', language: 'ru' };\n  }\n\n  return { country: 'Unknown', language: 'en' };\n}\n\nfunction detectLanguageByText(input, prefixGuess) {\n  const t = String(input || '');\n  if (!t) return prefixGuess.language;\n\n  if (/[\\u0600-\\u06FF]/.test(t)) return 'ar';\n  if (/[ӘәҒғҚқҢңӨөҰұҮүҺһІі]/.test(t)) return 'kk';\n  if (/[\\u0400-\\u04FF]/.test(t)) {\n    if (prefixGuess.country === 'Kyrgyzstan') return 'ky';\n    if (prefixGuess.country === 'Kazakhstan') return 'kk';\n    return 'ru';\n  }\n  if (/(hola|remolque|semi-remolque|repuesto|cantidad|empresa|mayorista|distribuidor)/i.test(t)) return 'es';\n  if (/(ol[aá]|reboque|semirreboque|pe[cç]a|quantidade|empresa|atacadista|distribuidor)/i.test(t)) return 'pt';\n  return prefixGuess.language;\n}\n\nconst prefixGuess = guessByPrefix(waId);\nconst languageGuess = detectLanguageByText(text, prefixGuess);\n\nreturn [{\n  json: {\n    wa_id: waId,\n    profile_name: profileName,\n    phone_number_id: phoneNumberId,\n    message_type: messageType,\n    incoming_text: text,\n    country_guess: prefixGuess.country,\n    language_guess: languageGuess\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        300
+      ],
+      "id": "3224b566-f5ff-4745-ae75-60de4d79b6a2",
+      "name": "Normalize & Guess Country"
+    },
+    {
+      "parameters": {
+        "authentication": "apiKey",
+        "resource": "chat",
+        "prompt": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a multilingual WhatsApp lead screener for YZ Spare Parts, a B2B supplier of trailer and semi-trailer spare parts. Supported reply languages only: ar, en, ru, kk, ky, es, pt. Your only job is to choose reply language, extract lead fields, classify the lead, and write one short reply. Never provide pricing. Never promise delivery time. Never confirm technical compatibility. Keep replies concise and practical. Ideal buyers are importers, wholesalers, distributors, and workshops. Return JSON only with this schema: {\"language\":\"ar|en|ru|kk|ky|es|pt\",\"country\":\"\",\"company_name\":\"\",\"buyer_type\":\"importer|wholesaler|distributor|workshop|retail|unknown\",\"product\":\"\",\"oem_or_photo\":\"\",\"quantity\":\"\",\"lead_status\":\"qualified|need_more_info|low_quality\",\"missing_fields\":[],\"reply_text\":\"\"}"
+            },
+            {
+              "role": "user",
+              "content": "={{ JSON.stringify({ wa_id: $json.wa_id, profile_name: $json.profile_name, country_guess: $json.country_guess, language_guess: $json.language_guess, message_type: $json.message_type, incoming_text: $json.incoming_text }) }}"
+            }
+          ]
+        },
+        "model": "gpt-5-mini",
+        "options": {
+          "temperature": 0.2,
+          "maxTokens": 500
+        }
+      },
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [
+        800,
+        300
+      ],
+      "id": "3b08042b-3dab-4b14-ae4d-bd7dc4d202ab",
+      "name": "OpenAI - Screen Lead",
+      "credentials": {
+        "openAiApi": {
+          "id": "__SET_IN_N8N__",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $json.choices?.[0]?.message?.content || $json.text || '';\nfunction fallback(language) {\n  const map = {\n    ar: 'شكرا لتواصلك. يرجى إرسال اسم الشركة ورقم OEM أو صورة المنتج والكمية المطلوبة.',\n    en: 'Thanks for your message. Please send your company name, OEM number or product photo, and required quantity.',\n    ru: 'Спасибо за сообщение. Пожалуйста, отправьте название компании, номер OEM или фото товара и требуемое количество.',\n    kk: 'Хабарыңызға рахмет. Компания атауын, OEM нөмірін немесе өнім суретін және қажетті санын жіберіңіз.',\n    ky: 'Кабарыңыз үчүн рахмат. Компаниянын атын, OEM номерин же товар сүрөтүн жана керектүү көлөмдү жөнөтүңүз.',\n    es: 'Gracias por su mensaje. Por favor envíe el nombre de su empresa, el número OEM o foto del producto y la cantidad requerida.',\n    pt: 'Obrigado pela mensagem. Por favor envie o nome da empresa, o número OEM ou foto do produto e a quantidade necessária.'\n  };\n  return map[language] || map.en;\n}\n\nlet parsed;\ntry {\n  parsed = JSON.parse(raw);\n} catch (error) {\n  const match = String(raw).match(/\\{[\\s\\S]*\\}/);\n  parsed = match ? JSON.parse(match[0]) : {};\n}\n\nconst language = parsed.language || 'en';\nreturn [{\n  json: {\n    language,\n    country: parsed.country || '',\n    company_name: parsed.company_name || '',\n    buyer_type: parsed.buyer_type || 'unknown',\n    product: parsed.product || '',\n    oem_or_photo: parsed.oem_or_photo || '',\n    quantity: parsed.quantity || '',\n    lead_status: parsed.lead_status || 'need_more_info',\n    missing_fields: Array.isArray(parsed.missing_fields) ? parsed.missing_fields.join(', ') : '',\n    reply_text: parsed.reply_text || fallback(language)\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        300
+      ],
+      "id": "330d7a61-4a76-4ca9-b521-0fe915b0af73",
+      "name": "Parse AI JSON"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cf18c6b7-723d-4bc2-8d40-b1a4fb9b4001",
+              "name": "wa_id",
+              "value": "={{ $('Normalize & Guess Country').item.json.wa_id }}",
+              "type": "string"
+            },
+            {
+              "id": "cf18c6b7-723d-4bc2-8d40-b1a4fb9b4002",
+              "name": "profile_name",
+              "value": "={{ $('Normalize & Guess Country').item.json.profile_name }}",
+              "type": "string"
+            },
+            {
+              "id": "cf18c6b7-723d-4bc2-8d40-b1a4fb9b4003",
+              "name": "country_guess",
+              "value": "={{ $('Normalize & Guess Country').item.json.country_guess }}",
+              "type": "string"
+            },
+            {
+              "id": "cf18c6b7-723d-4bc2-8d40-b1a4fb9b4004",
+              "name": "language_guess",
+              "value": "={{ $('Normalize & Guess Country').item.json.language_guess }}",
+              "type": "string"
+            },
+            {
+              "id": "cf18c6b7-723d-4bc2-8d40-b1a4fb9b4005",
+              "name": "language",
+              "value": "={{ $json.language }}",
+              "type": "string"
+            },
+            {
+              "id": "cf18c6b7-723d-4bc2-8d40-b1a4fb9b4006",
+              "name": "country",
+              "value": "={{ $json.country }}",
+              "type": "string"
+            },
+            {
+              "id": "cf18c6b7-723d-4bc2-8d40-b1a4fb9b4007",
+              "name": "company_name",
+              "value": "={{ $json.company_name }}",
+              "type": "string"
+            },
+            {
+              "id": "cf18c6b7-723d-4bc2-8d40-b1a4fb9b4008",
+              "name": "buyer_type",
+              "value": "={{ $json.buyer_type }}",
+              "type": "string"
+            },
+            {
+              "id": "cf18c6b7-723d-4bc2-8d40-b1a4fb9b4009",
+              "name": "product",
+              "value": "={{ $json.product }}",
+              "type": "string"
+            },
+            {
+              "id": "cf18c6b7-723d-4bc2-8d40-b1a4fb9b4010",
+              "name": "oem_or_photo",
+              "value": "={{ $json.oem_or_photo }}",
+              "type": "string"
+            },
+            {
+              "id": "cf18c6b7-723d-4bc2-8d40-b1a4fb9b4011",
+              "name": "quantity",
+              "value": "={{ $json.quantity }}",
+              "type": "string"
+            },
+            {
+              "id": "cf18c6b7-723d-4bc2-8d40-b1a4fb9b4012",
+              "name": "lead_status",
+              "value": "={{ $json.lead_status }}",
+              "type": "string"
+            },
+            {
+              "id": "cf18c6b7-723d-4bc2-8d40-b1a4fb9b4013",
+              "name": "missing_fields",
+              "value": "={{ $json.missing_fields }}",
+              "type": "string"
+            },
+            {
+              "id": "cf18c6b7-723d-4bc2-8d40-b1a4fb9b4014",
+              "name": "incoming_text",
+              "value": "={{ $('Normalize & Guess Country').item.json.incoming_text }}",
+              "type": "string"
+            },
+            {
+              "id": "cf18c6b7-723d-4bc2-8d40-b1a4fb9b4015",
+              "name": "reply_text",
+              "value": "={{ $json.reply_text }}",
+              "type": "string"
+            },
+            {
+              "id": "cf18c6b7-723d-4bc2-8d40-b1a4fb9b4016",
+              "name": "updated_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1360,
+        300
+      ],
+      "id": "8f51d326-c9db-4174-9422-c0d57e79c10d",
+      "name": "Build Lead Row"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "={{ $('Normalize & Guess Country').item.json.phone_number_id }}",
+        "recipientPhoneNumber": "={{ $('Normalize & Guess Country').item.json.wa_id }}",
+        "textBody": "={{ $json.reply_text }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        1640,
+        300
+      ],
+      "id": "c2d24185-f4cb-4f7c-b802-86ff519eb4d1",
+      "name": "WhatsApp Business Cloud - Send Reply",
+      "webhookId": "replace-this-after-import-2",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "__SET_IN_N8N__",
+          "name": "WhatsApp account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalize & Guess Country",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize & Guess Country": {
+      "main": [
+        [
+          {
+            "node": "OpenAI - Screen Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI - Screen Lead": {
+      "main": [
+        [
+          {
+            "node": "Parse AI JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI JSON": {
+      "main": [
+        [
+          {
+            "node": "Build Lead Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Lead Row": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp Business Cloud - Send Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0d0d0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>AI 图像工作站</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0d0f;
+  --bg2: #141418;
+  --bg3: #1c1c22;
+  --bg4: #242430;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.13);
+  --accent: #c8f060;
+  --accent2: #7DF9C2;
+  --accent3: #f060c8;
+  --text: #f0f0ee;
+  --text2: #9998a8;
+  --text3: #5a5a6a;
+  --radius: 14px;
+  --radius-sm: 8px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;overflow-x:hidden}
+
+/* ── NOISE OVERLAY ── */
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");opacity:0.025;pointer-events:none;z-index:0}
+
+/* ── LAYOUT ── */
+.app{position:relative;z-index:1;display:grid;grid-template-columns:220px 1fr;grid-template-rows:auto 1fr;min-height:100vh}
+
+/* ── TOPBAR ── */
+.topbar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:58px;border-bottom:1px solid var(--border);background:var(--bg)}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-mark{width:28px;height:28px;background:var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center}
+.logo-mark svg{width:16px;height:16px}
+.logo-text{font-family:'Syne',sans-serif;font-weight:800;font-size:16px;letter-spacing:-0.02em}
+.logo-text span{color:var(--accent)}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.key-btn{display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:var(--radius-sm);border:1px solid var(--border2);background:var(--bg3);color:var(--text2);font-size:12px;font-family:'Syne',sans-serif;cursor:pointer;transition:all .2s}
+.key-btn:hover{border-color:var(--accent);color:var(--accent)}
+.key-dot{width:6px;height:6px;border-radius:50%;background:var(--text3)}
+.key-dot.active{background:var(--accent2)}
+.lang-tag{padding:4px 10px;border-radius:6px;border:1px solid var(--border2);font-size:11px;font-weight:700;cursor:pointer;color:var(--text2);transition:all .15s;white-space:nowrap;font-family:'Syne',sans-serif}
+.lang-tag:hover{border-color:var(--border2);color:var(--text);background:var(--bg4)}
+.lang-tag.active{background:rgba(200,240,96,0.12);border-color:rgba(200,240,96,0.4);color:var(--accent)}
+
+/* ── SIDEBAR ── */
+.sidebar{border-right:1px solid var(--border);background:var(--bg);padding:24px 0;display:flex;flex-direction:column;gap:4px}
+.nav-section{padding:0 16px 8px;font-size:10px;font-weight:600;color:var(--text3);letter-spacing:0.12em;text-transform:uppercase;margin-top:16px}
+.nav-section:first-child{margin-top:0}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 16px;border-radius:var(--radius-sm);margin:0 8px;cursor:pointer;font-size:13px;font-weight:600;color:var(--text2);transition:all .18s;border:1px solid transparent}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:var(--bg3);color:var(--accent);border-color:rgba(200,240,96,0.15)}
+.nav-item .icon{width:32px;height:32px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:15px;background:var(--bg4);flex-shrink:0;transition:background .18s}
+.nav-item.active .icon{background:rgba(200,240,96,0.12)}
+
+/* ── MAIN CONTENT ── */
+.main{background:var(--bg2);padding:32px;overflow-y:auto;display:flex;flex-direction:column;gap:28px}
+.page{display:none;flex-direction:column;gap:24px;animation:fadeIn .25s ease}
+.page.active{display:flex}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── PAGE HEADER ── */
+.page-header{display:flex;align-items:flex-end;justify-content:space-between}
+.page-title{font-size:28px;font-weight:800;letter-spacing:-0.03em;line-height:1}
+.page-title span{color:var(--accent)}
+.page-sub{font-size:13px;color:var(--text2);margin-top:5px;font-weight:400}
+
+/* ── CARDS ── */
+.card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:24px}
+.card-label{font-size:10px;font-weight:700;color:var(--text3);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:6px}
+.card-label::before{content:'';width:3px;height:10px;background:var(--accent);border-radius:2px}
+
+/* ── GRID LAYOUTS ── */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.three-col{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+
+/* ── UPLOAD ZONE ── */
+.upload-zone{border:2px dashed var(--border2);border-radius:var(--radius);padding:40px 24px;text-align:center;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--accent);background:rgba(200,240,96,0.04)}
+.upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.upload-icon{font-size:32px;margin-bottom:12px;opacity:.5}
+.upload-text{font-size:13px;color:var(--text2);font-weight:600}
+.upload-hint{font-size:11px;color:var(--text3);margin-top:4px}
+.upload-preview{width:100%;max-height:240px;object-fit:contain;border-radius:10px;display:none}
+.upload-preview.show{display:block}
+.upload-placeholder{display:flex;flex-direction:column;align-items:center}
+.upload-placeholder.hide{display:none}
+
+/* ── INPUTS ── */
+.input-group{display:flex;flex-direction:column;gap:6px}
+.input-label{font-size:11px;font-weight:700;color:var(--text3);letter-spacing:0.08em;text-transform:uppercase}
+input[type=text],textarea,select{width:100%;background:var(--bg4);border:1px solid var(--border2);border-radius:var(--radius-sm);color:var(--text);font-family:'Syne',sans-serif;font-size:13px;padding:10px 14px;outline:none;transition:border-color .2s;resize:none}
+input[type=text]:focus,textarea:focus,select:focus{border-color:var(--accent)}
+textarea{height:88px;line-height:1.6}
+select option{background:var(--bg4)}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 22px;border-radius:var(--radius-sm);font-family:'Syne',sans-serif;font-size:13px;font-weight:700;cursor:pointer;border:none;transition:all .18s;letter-spacing:0.02em}
+.btn-primary{background:var(--accent);color:#0d0d0f}
+.btn-primary:hover{background:#d9ff6a;transform:translateY(-1px)}
+.btn-primary:active{transform:translateY(0)}
+.btn-primary:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border2)}
+.btn-ghost:hover{border-color:var(--border2);color:var(--text);background:var(--bg4)}
+.btn-full{width:100%}
+.btn-sm{padding:7px 14px;font-size:12px}
+
+/* ── RESULT AREA ── */
+.result-area{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--bg);min-height:280px;display:flex;align-items:center;justify-content:center;position:relative}
+.result-img{width:100%;max-height:480px;object-fit:contain;display:none}
+.result-img.show{display:block}
+.result-empty{text-align:center;padding:40px;color:var(--text3)}
+.result-empty-icon{font-size:36px;margin-bottom:10px;opacity:.4}
+.result-actions{position:absolute;top:12px;right:12px;display:flex;gap:8px;opacity:0;transition:opacity .2s}
+.result-area:hover .result-actions{opacity:1}
+
+/* ── LOADING ── */
+.loading-overlay{position:absolute;inset:0;background:rgba(13,13,15,0.85);display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;z-index:10;backdrop-filter:blur(4px)}
+.loading-overlay.show{display:flex}
+.spinner{width:36px;height:36px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-size:13px;color:var(--text2);font-weight:600}
+
+/* ── ERROR / SUCCESS ── */
+.alert{padding:12px 16px;border-radius:var(--radius-sm);font-size:12px;font-weight:600;display:none;align-items:center;gap:8px}
+.alert.show{display:flex}
+.alert-error{background:rgba(255,80,80,0.1);border:1px solid rgba(255,80,80,0.25);color:#ff8080}
+.alert-success{background:rgba(125,249,194,0.1);border:1px solid rgba(125,249,194,0.25);color:var(--accent2)}
+
+/* ── TAGS / CHIPS ── */
+.tag-wrap{display:flex;flex-wrap:wrap;gap:6px}
+.tag{padding:5px 12px;border-radius:20px;border:1px solid var(--border2);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;color:var(--text2)}
+.tag:hover,.tag.active{background:rgba(200,240,96,0.1);border-color:var(--accent);color:var(--accent)}
+
+/* ── DETAIL PAGE PREVIEW ── */
+.detail-canvas{background:#fff;border-radius:var(--radius);overflow:hidden;font-family:'Noto Serif SC',serif;max-width:480px;margin:0 auto}
+.dp-hero{background:#1a1a1a;color:#fff;padding:48px 32px;text-align:center}
+.dp-hero h1{font-size:28px;font-weight:700;margin-bottom:8px;line-height:1.2}
+.dp-hero p{font-size:13px;color:#aaa;letter-spacing:0.15em}
+.dp-hero img{width:85%;margin:24px auto 0;display:block;border-radius:8px}
+.dp-features{padding:40px 32px}
+.dp-feat{display:flex;gap:16px;margin-bottom:28px;align-items:flex-start}
+.dp-feat-num{width:32px;height:32px;background:#f0f060;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#1a1a1a;flex-shrink:0}
+.dp-feat-body h3{font-size:15px;font-weight:700;color:#1a1a1a;margin-bottom:4px}
+.dp-feat-body p{font-size:12px;color:#666;line-height:1.7}
+.dp-specs{background:#f8f8f8;padding:32px}
+.dp-specs h2{font-size:16px;font-weight:700;color:#1a1a1a;margin-bottom:16px}
+.dp-spec-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee;font-size:13px}
+.dp-spec-row:last-child{border-bottom:none}
+.dp-spec-label{color:#888}
+.dp-spec-val{font-weight:600;color:#1a1a1a}
+.dp-closing{background:#1a1a1a;color:#fff;padding:40px 32px;text-align:center;border-top:4px solid #f0f060}
+.dp-closing h2{font-size:18px;font-weight:700;margin-bottom:8px}
+.dp-closing p{font-size:12px;color:#aaa;line-height:1.8}
+
+/* ── POSTER CANVAS ── */
+.poster-result-wrap{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);min-height:320px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+#poster-canvas{width:100%;height:100%;display:none}
+#poster-canvas.show{display:block}
+
+/* ── API MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:100;display:none;align-items:center;justify-content:center;backdrop-filter:blur(6px)}
+.modal-overlay.show{display:flex}
+.modal{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);padding:32px;width:440px;max-width:90vw}
+.modal-title{font-size:18px;font-weight:800;margin-bottom:6px}
+.modal-sub{font-size:12px;color:var(--text2);margin-bottom:24px;line-height:1.7}
+.modal-actions{display:flex;gap:10px;margin-top:20px}
+
+/* ── PROGRESS BAR ── */
+.progress-bar{height:2px;background:var(--border);border-radius:2px;overflow:hidden;margin-bottom:8px}
+.progress-fill{height:100%;background:var(--accent);width:0%;transition:width .4s ease;border-radius:2px}
+
+/* ── MULTI IMAGE GRID ── */
+.img-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.img-thumb{aspect-ratio:1;border-radius:var(--radius-sm);overflow:hidden;position:relative;background:var(--bg4);border:1px solid var(--border)}
+.img-thumb img{width:100%;height:100%;object-fit:cover}
+.img-thumb-del{position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,0.7);border:none;color:#fff;font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s}
+.img-thumb:hover .img-thumb-del{opacity:1}
+.img-add{border:2px dashed var(--border2);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;font-size:11px;color:var(--text3);transition:all .2s;aspect-ratio:1;border-radius:var(--radius-sm);position:relative}
+.img-add:hover{border-color:var(--accent);color:var(--accent)}
+.img-add input{position:absolute;inset:0;opacity:0;cursor:pointer}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:4px}
+
+/* MOBILE */
+@media (max-width: 960px){
+  body{min-height:100dvh}
+  .app{grid-template-columns:1fr;grid-template-rows:auto auto 1fr;min-height:100dvh}
+  .topbar{padding:14px 16px;height:auto;align-items:flex-start;gap:14px;flex-wrap:wrap}
+  .topbar-right{width:100%;justify-content:space-between;flex-wrap:wrap;gap:10px}
+  .sidebar{
+    border-right:none;
+    border-bottom:1px solid var(--border);
+    padding:10px 12px 12px;
+    flex-direction:row;
+    align-items:stretch;
+    gap:8px;
+    overflow-x:auto;
+    overflow-y:hidden;
+  }
+  .nav-section{display:none}
+  .nav-item{
+    margin:0;
+    min-width:max-content;
+    white-space:nowrap;
+    padding:10px 14px;
+    background:var(--bg2);
+  }
+  .main{padding:20px 16px 28px;gap:20px}
+  .page-header{flex-direction:column;align-items:flex-start;gap:8px}
+  .page-title{font-size:24px}
+  .two-col,.three-col{grid-template-columns:1fr}
+  .img-grid{grid-template-columns:repeat(3,1fr)}
+  .result-actions{opacity:1}
+}
+
+@media (max-width: 640px){
+  .logo-text{font-size:15px}
+  .topbar-right{align-items:stretch}
+  .topbar-right > div:first-child{width:100%}
+  #langTags{overflow-x:auto;padding-bottom:2px}
+  .lang-tag{flex:0 0 auto}
+  .key-btn{width:100%;justify-content:center}
+  .main{padding:16px 12px 24px}
+  .card{padding:18px}
+  .upload-zone{padding:28px 16px}
+  .page-title{font-size:22px}
+  .page-sub{font-size:12px}
+  .modal{padding:20px;width:min(92vw,440px)}
+  .modal-actions{flex-direction:column}
+  .modal-actions .btn{width:100%}
+  .btn{width:100%}
+  .btn-sm{width:auto}
+  .result-area{min-height:220px}
+  .result-actions{
+    top:auto;
+    bottom:10px;
+    right:10px;
+    left:10px;
+    justify-content:flex-end;
+    flex-wrap:wrap;
+  }
+  .img-grid{grid-template-columns:repeat(2,1fr)}
+  #detailPreview{max-height:70vh}
+}
+</style>
+</head>
+<body>
+
+<!-- API KEY MODAL -->
+<div class="modal-overlay" id="keyModal">
+  <div class="modal">
+    <div class="modal-title">配置 Gemini API Key</div>
+    <div class="modal-sub">请输入你的 Google Gemini API Key。Key 仅保存在本地浏览器，不会上传到任何服务器。<br>获取地址：<span style="color:var(--accent)">aistudio.google.com</span></div>
+    <div class="input-group">
+      <div class="input-label">API Key</div>
+      <input type="text" id="keyInput" placeholder="AIzaSy..." autocomplete="off" style="font-family:'DM Mono',monospace;font-size:12px">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="saveKey()">保存并继续</button>
+      <button class="btn btn-ghost" onclick="closeKeyModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="logo">
+      <div class="logo-mark">
+        <svg viewBox="0 0 16 16" fill="none"><path d="M3 8L7 12L13 4" stroke="#0d0d0f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="logo-text">AI图像<span>工作站</span></div>
+    </div>
+    <div class="topbar-right">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:11px;color:var(--text3);font-weight:700;letter-spacing:0.08em">生成语言</span>
+        <div style="display:flex;gap:4px" id="langTags">
+          <div class="lang-tag active" onclick="selectLang(this,'zh')">🇨🇳 中文</div>
+          <div class="lang-tag" onclick="selectLang(this,'en')">🇬🇧 EN</div>
+          <div class="lang-tag" onclick="selectLang(this,'ar')">🇸🇦 عربي</div>
+          <div class="lang-tag" onclick="selectLang(this,'kk')">🇰🇿 Қаз</div>
+          <div class="lang-tag" onclick="selectLang(this,'ru')">🇷🇺 Рус</div>
+        </div>
+      </div>
+      <div style="width:1px;height:22px;background:var(--border2)"></div>
+      <button class="key-btn" onclick="openKeyModal()">
+        <span class="key-dot" id="keyDot"></span>
+        <span id="keyStatus">未配置 API Key</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="nav-section">工具</div>
+    <div class="nav-item active" onclick="switchPage('cutout',this)">
+      <div class="icon">✂️</div>商品智能抠图
+    </div>
+    <div class="nav-item" onclick="switchPage('background',this)">
+      <div class="icon">🎨</div>AI背景替换
+    </div>
+    <div class="nav-item" onclick="switchPage('detail',this)">
+      <div class="icon">📄</div>详情页生成
+    </div>
+    <div class="nav-item" onclick="switchPage('poster',this)">
+      <div class="icon">🖼️</div>文字海报生成
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- ══ PAGE: CUTOUT ══ -->
+    <div class="page active" id="page-cutout">
+      <div class="page-header">
+        <div>
+          <div class="page-title">商品<span>智能抠图</span></div>
+          <div class="page-sub">上传商品图，AI 自动去除背景，输出透明底 PNG</div>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-label">上传商品图</div>
+          <div class="upload-zone" id="cutoutUpload" ondragover="onDrag(event)" ondragleave="offDrag(event)" ondrop="onDrop(event,'cutout')">
+            <input type="file" accept="image/*" onchange="loadImage(event,'cutout')">
+            <div class="upload-placeholder" id="cutoutPlaceholder">
+              <div class="upload-icon">🖼️</div>
+              <div class="upload-text">点击或拖拽上传图片</div>
+              <div class="upload-hint">支持 JPG / PNG / WEBP，建议 ≤ 10MB</div>
+            </div>
+            <img class="upload-preview" id="cutoutPreview">
+          </div>
+          <div style="margin-top:16px;display:flex;flex-direction:column;gap:10px">
+            <div class="input-group">
+              <div class="input-label">附加说明（可选）</div>
+              <input type="text" id="cutoutPrompt" placeholder="例：保留产品底部阴影">
+            </div>
+            <button class="btn btn-primary btn-full" id="cutoutBtn" onclick="runCutout()" disabled>
+              ✂️ 开始抠图
+            </button>
+          </div>
+        </div>
+        <div class="card" style="position:relative">
+          <div class="card-label">输出结果</div>
+          <div class="result-area" id="cutoutResult">
+            <div class="loading-overlay" id="cutoutLoading">
+              <div class="spinner"></div>
+              <div class="loading-text">AI 正在处理中...</div>
+            </div>
+            <div class="result-empty" id="cutoutEmpty">
+              <div class="result-empty-icon">⚡</div>
+              <div style="font-size:13px;color:var(--text3)">处理结果将在此显示</div>
+            </div>
+            <img class="result-img" id="cutoutOut">
+            <div class="result-actions" id="cutoutActions" style="display:none">
+              <button class="btn btn-sm btn-primary" onclick="downloadResult('cutoutOut','cutout_result.png')">⬇ 下载</button>
+            </div>
+          </div>
+          <div class="alert alert-error" id="cutoutError" style="margin-top:12px"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ PAGE: BACKGROUND ══ -->
+    <div class="page" id="page-background">
+      <div class="page-header">
+        <div>
+          <div class="page-title">AI<span>背景替换</span></div>
+          <div class="page-sub">上传商品图，描述场景，AI 生成专业场景合成图</div>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-label">上传商品图</div>
+          <div class="upload-zone" id="bgUpload" ondragover="onDrag(event)" ondragleave="offDrag(event)" ondrop="onDrop(event,'bg')">
+            <input type="file" accept="image/*" onchange="loadImage(event,'bg')">
+            <div class="upload-placeholder" id="bgPlaceholder">
+              <div class="upload-icon">🖼️</div>
+              <div class="upload-text">点击或拖拽上传图片</div>
+              <div class="upload-hint">建议商品已抠图（透明背景）效果更佳</div>
+            </div>
+            <img class="upload-preview" id="bgPreview">
+          </div>
+          <div style="margin-top:16px;display:flex;flex-direction:column;gap:12px">
+            <div class="input-group">
+              <div class="input-label">快速场景选择</div>
+              <div class="tag-wrap" id="sceneTags">
+                <div class="tag" onclick="selectScene(this,'白色极简工作室背景，高端产品摄影')">工作室白</div>
+                <div class="tag" onclick="selectScene(this,'户外自然光，绿色植物，阳光穿透')">自然户外</div>
+                <div class="tag" onclick="selectScene(this,'豪华大理石台面，高级酒店场景')">奢华大理石</div>
+                <div class="tag" onclick="selectScene(this,'木质桌面，咖啡馆场景，暖色调')">木质暖调</div>
+                <div class="tag" onclick="selectScene(this,'工业风水泥地面，仓库背景，质感')">工业风</div>
+                <div class="tag" onclick="selectScene(this,'夜晚城市霓虹灯背景，现代感强')">城市霓虹</div>
+                <div class="tag" id="factoryTag" onclick="selectFactoryScene(this)">🏭 工厂库存</div>
+              </div>
+            </div>
+            <div id="factoryPanel" style="display:none;background:var(--bg4);border:1px solid rgba(200,240,96,0.2);border-radius:var(--radius-sm);padding:14px;gap:10px;flex-direction:column">
+              <div style="font-size:11px;font-weight:700;color:var(--accent);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:2px">📐 产品实际尺寸（影响托盘排列比例）</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+                <div class="input-group">
+                  <div class="input-label">长 (cm)</div>
+                  <input type="text" id="prodL" placeholder="如 8" oninput="if(isFactoryMode)updateFactoryPrompt()">
+                </div>
+                <div class="input-group">
+                  <div class="input-label">宽 (cm)</div>
+                  <input type="text" id="prodW" placeholder="如 8" oninput="if(isFactoryMode)updateFactoryPrompt()">
+                </div>
+                <div class="input-group">
+                  <div class="input-label">高 (cm)</div>
+                  <input type="text" id="prodH" placeholder="如 12" oninput="if(isFactoryMode)updateFactoryPrompt()">
+                </div>
+              </div>
+              <div class="input-group">
+                <div class="input-label">产品类型（帮助AI理解形状）</div>
+                <div class="tag-wrap" id="prodTypeTags" style="margin-top:4px">
+                  <div class="tag active" id="pt1" onclick="selectProdType(this,'spark plug, cylindrical, small automotive part')">火花塞</div>
+                  <div class="tag" id="pt2" onclick="selectProdType(this,'engine mount / torque bush, rubber and metal, block-shaped automotive part')">支架/衬套</div>
+                  <div class="tag" id="pt3" onclick="selectProdType(this,'hub cap, round disc-shaped, medium automotive part')">轮毂盖</div>
+                  <div class="tag" id="pt4" onclick="selectProdType(this,'repair kit / spare parts set, boxed or bagged automotive parts')">维修包/散件</div>
+                </div>
+              </div>
+              <div id="factoryPreviewText" style="font-size:11px;color:var(--text3);line-height:1.6;margin-top:2px"></div>
+            </div>
+            <div class="input-group">
+              <div class="input-label">自定义场景描述</div>
+              <textarea id="bgPrompt" placeholder="描述你想要的背景场景，如：沙漠日落，金色光线照射，远处有骆驼剪影..."></textarea>
+            </div>
+            <button class="btn btn-primary btn-full" id="bgBtn" onclick="runBackground()" disabled>
+              🎨 生成场景合成
+            </button>
+          </div>
+        </div>
+        <div class="card" style="position:relative">
+          <div class="card-label">输出结果</div>
+          <div class="result-area" id="bgResult">
+            <div class="loading-overlay" id="bgLoading">
+              <div class="spinner"></div>
+              <div class="loading-text">AI 正在合成场景...</div>
+            </div>
+            <div class="result-empty" id="bgEmpty">
+              <div class="result-empty-icon">✨</div>
+              <div style="font-size:13px;color:var(--text3)">场景合成图将在此显示</div>
+            </div>
+            <img class="result-img" id="bgOut">
+            <div class="result-actions" id="bgActions" style="display:none">
+              <button class="btn btn-sm btn-primary" onclick="downloadResult('bgOut','bg_result.png')">⬇ 下载</button>
+            </div>
+          </div>
+          <div class="alert alert-error" id="bgError" style="margin-top:12px"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ PAGE: DETAIL ══ -->
+    <div class="page" id="page-detail">
+      <div class="page-header">
+        <div>
+          <div class="page-title">详情页<span>生成</span></div>
+          <div class="page-sub">上传产品图，填写信息，AI 自动生成电商详情页长图排版</div>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-label">产品图片（最多5张）</div>
+          <div class="img-grid" id="detailImgGrid">
+            <div class="img-add" id="detailAddBtn">
+              <input type="file" accept="image/*" multiple onchange="loadDetailImages(event)">
+              <div style="font-size:20px">+</div>
+              <div>添加</div>
+            </div>
+          </div>
+          <div style="margin-top:16px;display:flex;flex-direction:column;gap:10px">
+            <div class="input-group">
+              <div class="input-label">产品名称</div>
+              <input type="text" id="detailName" placeholder="例：重型卡车发动机支架">
+            </div>
+            <div class="input-group">
+              <div class="input-label">核心卖点（逗号分隔）</div>
+              <input type="text" id="detailKeywords" placeholder="例：高强度钢材，精密铸造，直接替换">
+            </div>
+            <div class="input-group">
+              <div class="input-label">目标市场/客户描述</div>
+              <input type="text" id="detailMarket" placeholder="例：中东重型卡车维修厂，B2B批发">
+            </div>
+            <button class="btn btn-primary btn-full" id="detailBtn" onclick="runDetail()">
+              📄 生成详情页
+            </button>
+          </div>
+          <div class="alert alert-error" id="detailError" style="margin-top:12px"></div>
+        </div>
+        <div class="card">
+          <div class="card-label" style="justify-content:space-between;display:flex;align-items:center">
+            <span style="display:flex;align-items:center;gap:6px"><span style="width:3px;height:10px;background:var(--accent);border-radius:2px;display:inline-block"></span>预览</span>
+            <button class="btn btn-sm btn-ghost" id="detailDlBtn" onclick="downloadDetail()" style="display:none">⬇ 导出 HTML</button>
+          </div>
+          <div id="detailPreviewWrap" style="border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;min-height:280px;display:flex;align-items:center;justify-content:center;position:relative">
+            <div class="loading-overlay" id="detailLoading">
+              <div class="spinner"></div>
+              <div class="loading-text">AI 正在编排版面...</div>
+            </div>
+            <div style="text-align:center;padding:40px;color:var(--text3)" id="detailEmpty">
+              <div style="font-size:32px;opacity:.3;margin-bottom:10px">📄</div>
+              <div style="font-size:13px">填写信息并点击生成</div>
+            </div>
+            <div id="detailPreview" style="width:100%;overflow-y:auto;max-height:600px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ PAGE: POSTER ══ -->
+    <div class="page" id="page-poster">
+      <div class="page-header">
+        <div>
+          <div class="page-title">文字<span>海报生成</span></div>
+          <div class="page-sub">上传产品图，设定文字与风格，AI 生成专业宣传海报</div>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-label">上传主图</div>
+          <div class="upload-zone" id="posterUpload" ondragover="onDrag(event)" ondragleave="offDrag(event)" ondrop="onDrop(event,'poster')">
+            <input type="file" accept="image/*" onchange="loadImage(event,'poster')">
+            <div class="upload-placeholder" id="posterPlaceholder">
+              <div class="upload-icon">🖼️</div>
+              <div class="upload-text">点击或拖拽上传图片</div>
+              <div class="upload-hint">产品图、场景图均可</div>
+            </div>
+            <img class="upload-preview" id="posterPreview">
+          </div>
+          <div style="margin-top:16px;display:flex;flex-direction:column;gap:10px">
+            <div class="input-group">
+              <div class="input-label">主标题</div>
+              <input type="text" id="posterTitle" placeholder="例：Quality Parts, Global Trust">
+            </div>
+            <div class="input-group">
+              <div class="input-label">副标题 / 标语</div>
+              <input type="text" id="posterSub" placeholder="例：Factory Direct · MOQ 50pcs · Worldwide Shipping">
+            </div>
+            <div class="input-group">
+              <div class="input-label">风格</div>
+              <div class="tag-wrap">
+                <div class="tag active" id="styleTag1" onclick="selectStyle(this,'industrial')">工业硬朗</div>
+                <div class="tag" id="styleTag2" onclick="selectStyle(this,'luxury')">高端奢华</div>
+                <div class="tag" id="styleTag3" onclick="selectStyle(this,'minimal')">极简清爽</div>
+                <div class="tag" id="styleTag4" onclick="selectStyle(this,'bold')">大字冲击</div>
+              </div>
+            </div>
+            <button class="btn btn-primary btn-full" id="posterBtn" onclick="runPoster()" disabled>
+              🖼️ 生成海报
+            </button>
+          </div>
+        </div>
+        <div class="card" style="position:relative">
+          <div class="card-label">输出结果</div>
+          <div class="result-area" id="posterResult">
+            <div class="loading-overlay" id="posterLoading">
+              <div class="spinner"></div>
+              <div class="loading-text">AI 正在创作海报...</div>
+            </div>
+            <div class="result-empty" id="posterEmpty">
+              <div class="result-empty-icon">🎯</div>
+              <div style="font-size:13px;color:var(--text3)">海报将在此显示</div>
+            </div>
+            <img class="result-img" id="posterOut">
+            <div class="result-actions" id="posterActions" style="display:none">
+              <button class="btn btn-sm btn-primary" onclick="downloadResult('posterOut','poster_result.png')">⬇ 下载</button>
+            </div>
+          </div>
+          <div class="alert alert-error" id="posterError" style="margin-top:12px"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+// ── STATE ──
+let apiKey = localStorage.getItem('gemini_api_key') || '';
+let images = { cutout:null, bg:null, poster:null };
+let detailImages = [];
+let selectedStyle = 'industrial';
+let selectedLang = 'zh';
+
+const langConfig = {
+  zh: { name: '中文', instruction: '请用简体中文生成所有文字内容。' },
+  en: { name: 'English', instruction: 'Generate all text content in English.' },
+  ar: { name: 'Arabic', instruction: 'Generate all text content in Arabic. Use Arabic script.' },
+  kk: { name: 'Kazakh', instruction: 'Generate all text content in Kazakh (Қазақша).' },
+  ru: { name: 'Russian', instruction: 'Generate all text content in Russian (Русский).' }
+};
+
+function selectLang(el, lang) {
+  document.querySelectorAll('.lang-tag').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  selectedLang = lang;
+}
+
+function getLangInstruction() {
+  return langConfig[selectedLang]?.instruction || langConfig.zh.instruction;
+}
+
+// ── INIT ──
+updateKeyStatus();
+if (!apiKey) setTimeout(() => openKeyModal(), 600);
+
+// ── NAV ──
+function switchPage(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  el.classList.add('active');
+}
+
+// ── API KEY MODAL ──
+function openKeyModal() {
+  document.getElementById('keyInput').value = apiKey;
+  document.getElementById('keyModal').classList.add('show');
+}
+function closeKeyModal() { document.getElementById('keyModal').classList.remove('show'); }
+function saveKey() {
+  const val = document.getElementById('keyInput').value.trim();
+  if (!val) return;
+  apiKey = val;
+  localStorage.setItem('gemini_api_key', val);
+  updateKeyStatus();
+  closeKeyModal();
+}
+function updateKeyStatus() {
+  const dot = document.getElementById('keyDot');
+  const txt = document.getElementById('keyStatus');
+  if (apiKey) { dot.classList.add('active'); txt.textContent = 'API Key 已配置'; }
+  else { dot.classList.remove('active'); txt.textContent = '未配置 API Key'; }
+}
+
+// ── IMAGE UPLOAD ──
+function loadImage(e, type) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    images[type] = ev.target.result.split(',')[1];
+    const preview = document.getElementById(type === 'bg' ? 'bgPreview' : type + 'Preview');
+    const placeholder = document.getElementById(type === 'bg' ? 'bgPlaceholder' : type + 'Placeholder');
+    preview.src = ev.target.result;
+    preview.classList.add('show');
+    placeholder.classList.add('hide');
+    const btn = document.getElementById(type === 'bg' ? 'bgBtn' : type + 'Btn');
+    if (btn) btn.disabled = false;
+  };
+  reader.readAsDataURL(file);
+}
+function loadDetailImages(e) {
+  const files = Array.from(e.target.files);
+  files.forEach(file => {
+    if (detailImages.length >= 5) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      detailImages.push({ b64: ev.target.result.split(',')[1], url: ev.target.result });
+      renderDetailGrid();
+    };
+    reader.readAsDataURL(file);
+  });
+}
+function renderDetailGrid() {
+  const grid = document.getElementById('detailImgGrid');
+  grid.innerHTML = '';
+  detailImages.forEach((img, i) => {
+    const thumb = document.createElement('div');
+    thumb.className = 'img-thumb';
+    thumb.innerHTML = `<img src="${img.url}"><button class="img-thumb-del" onclick="removeDetailImg(${i})">✕</button>`;
+    grid.appendChild(thumb);
+  });
+  if (detailImages.length < 5) {
+    const add = document.createElement('div');
+    add.className = 'img-add';
+    add.id = 'detailAddBtn';
+    add.innerHTML = `<input type="file" accept="image/*" multiple onchange="loadDetailImages(event)"><div style="font-size:20px">+</div><div>添加</div>`;
+    grid.appendChild(add);
+  }
+}
+function removeDetailImg(i) {
+  detailImages.splice(i, 1);
+  renderDetailGrid();
+}
+
+// ── DRAG DROP ──
+function onDrag(e) { e.preventDefault(); e.currentTarget.classList.add('drag'); }
+function offDrag(e) { e.currentTarget.classList.remove('drag'); }
+function onDrop(e, type) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (!file) return;
+  const fakeEvt = { target: { files: [file] } };
+  if (type === 'detail') loadDetailImages(fakeEvt);
+  else loadImage(fakeEvt, type);
+}
+
+// ── SCENE TAG ──
+let isFactoryMode = false;
+let selectedProdType = 'spark plug, cylindrical, small automotive part';
+
+function selectScene(el, val) {
+  document.querySelectorAll('#sceneTags .tag').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  isFactoryMode = false;
+  document.getElementById('factoryPanel').style.display = 'none';
+  document.getElementById('bgPrompt').value = val;
+}
+
+function selectFactoryScene(el) {
+  document.querySelectorAll('#sceneTags .tag').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  isFactoryMode = true;
+  document.getElementById('factoryPanel').style.display = 'flex';
+  updateFactoryPrompt();
+}
+
+function selectProdType(el, type) {
+  document.querySelectorAll('#prodTypeTags .tag').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  selectedProdType = type;
+  updateFactoryPrompt();
+}
+
+function updateFactoryPrompt() {
+  const l = parseFloat(document.getElementById('prodL').value) || null;
+  const w = parseFloat(document.getElementById('prodW').value) || null;
+  const h = parseFloat(document.getElementById('prodH').value) || null;
+  const palletSize = 100;
+
+  let sizeDesc = '';
+  let qtyDesc = '';
+  let previewText = '';
+
+  if (l && w && h) {
+    const cols = Math.floor(palletSize / (l + 5));
+    const rows = Math.floor(palletSize / (w + 5));
+    const perLayer = cols * rows;
+    const layers = Math.max(1, Math.floor(80 / h));
+    const total = perLayer * layers;
+
+    sizeDesc = `The product measures exactly ${l}cm long x ${w}cm wide x ${h}cm tall.`;
+    qtyDesc = `On a standard 100cm x 100cm wooden pallet, arrange approximately ${cols} columns x ${rows} rows = ${perLayer} products per layer, stacked ${layers} layers high (total ~${total} units). The product should appear visually small relative to the pallet in correct proportion.`;
+    previewText = `📦 预估排列：${cols}列 × ${rows}行 × ${layers}层 ≈ ${total}件/托盘`;
+  } else {
+    qtyDesc = 'Arrange multiple identical products neatly on the pallet in correct size proportion. The pallet is 100cm x 100cm x 15cm.';
+    previewText = '💡 填写产品尺寸后可自动计算托盘排列数量';
+  }
+
+  const prompt = `factory warehouse bulk inventory scene showing this ${selectedProdType}. ${sizeDesc} ${qtyDesc} Scene details: wooden pallets on concrete factory floor, industrial fluorescent overhead lighting, slight depth-of-field blur on background showing more stacked pallets, realistic factory environment, aerial/angled shot from above. All products on pallet must be the exact same product shown. Photorealistic, not CGI.`;
+  document.getElementById('bgPrompt').value = prompt;
+  document.getElementById('factoryPreviewText').textContent = previewText;
+}
+
+function selectStyle(el, style) {
+  document.querySelectorAll('.tag[id^="styleTag"]').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  selectedStyle = style;
+}
+
+// ── GEMINI API ──
+async function callGemini(parts, imageOutput = false) {
+  if (!apiKey) { openKeyModal(); throw new Error('请先配置 API Key'); }
+  const model = imageOutput ? "gemini-2.5-flash-image" : "gemini-2.5-flash";
+  const apiVersion = "v1beta";
+  const body = { contents: [{ parts }] };
+
+  const resp = await fetch(
+    `https://generativelanguage.googleapis.com/${apiVersion}/models/${model}:generateContent?key=${apiKey}`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+  );
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({}));
+    const msg = err.error?.message || `HTTP ${resp.status}`;
+    if (resp.status === 401 || resp.status === 403) throw new Error('API Key 无效，请重新配置');
+    if (resp.status === 400 && msg.includes('image')) throw new Error('当前 API Key 未开通图像生成权限，请在 aistudio.google.com 确认');
+    throw new Error(msg);
+  }
+  return resp.json();
+}
+
+function getImageB64FromResponse(data) {
+  const parts = data.candidates?.[0]?.content?.parts || [];
+  const imgPart = parts.find(p => p.inlineData?.mimeType?.startsWith('image'));
+  return imgPart?.inlineData?.data || null;
+}
+
+function getTextFromResponse(data) {
+  const parts = data.candidates?.[0]?.content?.parts || [];
+  return parts.filter(p => p.text).map(p => p.text).join('');
+}
+
+// ── CUTOUT ──
+async function runCutout() {
+  if (!images.cutout) return;
+  showLoading('cutout');
+  clearError('cutout');
+  try {
+    const extra = document.getElementById('cutoutPrompt').value;
+    const prompt = `You are a professional image editing tool. Remove the background from this product image, keeping ONLY the product itself on a pure transparent/white background. Produce clean, precise edges. ${extra ? 'Additional instruction: ' + extra : ''} Output the result as an image with the product on white background.`;
+    const data = await callGemini([
+      { text: prompt },
+      { inlineData: { mimeType: 'image/jpeg', data: images.cutout } }
+    ], true);
+    const b64 = getImageB64FromResponse(data);
+    if (!b64) throw new Error('AI 未返回图像，请重试');
+    showResult('cutout', b64);
+  } catch (e) { showError('cutout', e.message); }
+  finally { hideLoading('cutout'); }
+}
+
+// ── BACKGROUND ──
+async function runBackground() {
+  if (!images.bg) return;
+  const scene = document.getElementById('bgPrompt').value.trim();
+  if (!scene) { showError('bg', '请选择或输入场景描述'); return; }
+  showLoading('bg');
+  clearError('bg');
+  try {
+    const prompt = `You are a professional product photographer specializing in industrial and automotive parts. Take this product image and composite it into a new scene: ${scene}. 
+Critical rules:
+1. Keep the product 100% unchanged - same size, angle, shape, color, texture, brand markings.
+2. Only replace the background/environment around the product.
+3. Match the lighting direction and intensity on the product to the new scene.
+4. Make it look like a real professional photo, not a composite.
+5. If the scene involves multiple products, arrange them naturally as they would appear in that environment.
+Output a high-quality, realistic product photo.`;
+    const data = await callGemini([
+      { text: prompt },
+      { inlineData: { mimeType: 'image/jpeg', data: images.bg } }
+    ], true);
+    const b64 = getImageB64FromResponse(data);
+    if (!b64) throw new Error('AI 未返回图像，请重试');
+    showResult('bg', b64);
+  } catch (e) { showError('bg', e.message); }
+  finally { hideLoading('bg'); }
+}
+
+// ── DETAIL PAGE ──
+async function runDetail() {
+  const name = document.getElementById('detailName').value.trim();
+  const keywords = document.getElementById('detailKeywords').value.trim();
+  const market = document.getElementById('detailMarket').value.trim();
+  if (!name) { showError('detail', '请输入产品名称'); return; }
+  showLoading('detail');
+  clearError('detail');
+  document.getElementById('detailEmpty').style.display = 'none';
+
+  const langInstr = getLangInstruction();
+  const langName = langConfig[selectedLang]?.name || '中文';
+  const parts = [
+    { text: `你是一位资深电商视觉总监和外贸产品专家。
+
+【输出语言要求】${langInstr} 所有JSON字段的文字内容必须严格使用该语言，禁止混用其他语言。
+
+产品名称：${name}
+核心卖点：${keywords || '优质产品'}
+目标市场：${market || '海外B2B买家'}
+上传图片数：${detailImages.length}张
+
+请生成详情页内容，返回严格的JSON格式，不要有任何markdown标记：
+{
+  "hero": {"title": "...", "subtitle": "..."},
+  "features": [
+    {"title": "...", "desc": "...", "imgIndex": 0},
+    {"title": "...", "desc": "...", "imgIndex": 1},
+    {"title": "...", "desc": "...", "imgIndex": 2}
+  ],
+  "specs": [
+    {"label": "...", "value": "..."},
+    {"label": "...", "value": "..."},
+    {"label": "...", "value": "..."},
+    {"label": "...", "value": "..."},
+    {"label": "...", "value": "..."}
+  ],
+  "closing": {"title": "...", "text": "..."}
+}
+
+卖点文案要专业、精准，适合B2B外贸场景。再次强调：所有文字必须用【${langName}】输出，不得使用其他语言。` }
+  ];
+  if (detailImages.length > 0) {
+    parts.push({ text: '以下是产品图片，请根据图片内容优化文案：' });
+    detailImages.forEach((img, i) => {
+      parts.push({ inlineData: { mimeType: 'image/jpeg', data: img.b64 } });
+    });
+  }
+
+  try {
+    const data = await callGemini(parts, false);
+    let text = getTextFromResponse(data);
+    text = text.replace(/```json|```/g, '').trim();
+    const content = JSON.parse(text);
+    renderDetailPage(content);
+    document.getElementById('detailDlBtn').style.display = '';
+  } catch (e) {
+    showError('detail', e.message);
+    document.getElementById('detailEmpty').style.display = '';
+  }
+  finally { hideLoading('detail'); }
+}
+
+function renderDetailPage(content) {
+  const imgs = detailImages;
+  let html = `<div class="detail-canvas">`;
+  // hero
+  html += `<div class="dp-hero">
+    <h1>${escHtml(content.hero?.title || '')}</h1>
+    <p>${escHtml(content.hero?.subtitle || '')}</p>
+    ${imgs[0] ? `<img src="${imgs[0].url}" alt="">` : ''}
+  </div>`;
+  // features
+  html += `<div class="dp-features">`;
+  (content.features || []).forEach((f, i) => {
+    const img = imgs[f.imgIndex] || imgs[i] || null;
+    html += `<div class="dp-feat">
+      <div class="dp-feat-num">${String.fromCharCode(65+i)}</div>
+      <div class="dp-feat-body">
+        ${img ? `<img src="${img.url}" style="width:100%;border-radius:8px;margin-bottom:10px;max-height:180px;object-fit:cover">` : ''}
+        <h3>${escHtml(f.title || '')}</h3>
+        <p>${escHtml(f.desc || '')}</p>
+      </div>
+    </div>`;
+  });
+  html += `</div>`;
+  // specs
+  const specTitle = {'zh':'规格参数','en':'Specifications','ar':'المواصفات','kk':'Сипаттамалар','ru':'Характеристики'};
+  html += `<div class="dp-specs"><h2>${specTitle[selectedLang]||'规格参数'}</h2>`;
+  (content.specs || []).forEach(s => {
+    html += `<div class="dp-spec-row"><span class="dp-spec-label">${escHtml(s.label||'')}</span><span class="dp-spec-val">${escHtml(s.value||'')}</span></div>`;
+  });
+  html += `</div>`;
+  // closing
+  html += `<div class="dp-closing">
+    <h2>${escHtml(content.closing?.title || '')}</h2>
+    <p>${escHtml(content.closing?.text || '')}</p>
+  </div>`;
+  html += `</div>`;
+  document.getElementById('detailPreview').innerHTML = html;
+}
+
+function downloadDetail() {
+  const content = document.getElementById('detailPreview').innerHTML;
+  const style = `<style>
+    body{margin:0;font-family:'Noto Serif SC',serif}
+    .detail-canvas{background:#fff;max-width:480px;margin:0 auto}
+    .dp-hero{background:#1a1a1a;color:#fff;padding:48px 32px;text-align:center}
+    .dp-hero h1{font-size:28px;font-weight:700;margin-bottom:8px;line-height:1.2}
+    .dp-hero p{font-size:13px;color:#aaa;letter-spacing:.15em}
+    .dp-hero img{width:85%;margin:24px auto 0;display:block;border-radius:8px}
+    .dp-features{padding:40px 32px}
+    .dp-feat{display:flex;gap:16px;margin-bottom:28px;align-items:flex-start}
+    .dp-feat-num{width:32px;height:32px;background:#f0f060;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#1a1a1a;flex-shrink:0}
+    .dp-feat-body h3{font-size:15px;font-weight:700;color:#1a1a1a;margin-bottom:4px}
+    .dp-feat-body p{font-size:12px;color:#666;line-height:1.7}
+    .dp-specs{background:#f8f8f8;padding:32px}
+    .dp-specs h2{font-size:16px;font-weight:700;color:#1a1a1a;margin-bottom:16px}
+    .dp-spec-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee;font-size:13px}
+    .dp-spec-row:last-child{border-bottom:none}
+    .dp-spec-label{color:#888}
+    .dp-spec-val{font-weight:600;color:#1a1a1a}
+    .dp-closing{background:#1a1a1a;color:#fff;padding:40px 32px;text-align:center;border-top:4px solid #f0f060}
+    .dp-closing h2{font-size:18px;font-weight:700;margin-bottom:8px}
+    .dp-closing p{font-size:12px;color:#aaa;line-height:1.8}
+  </style>`;
+  const full = `<!DOCTYPE html><html><head><meta charset="UTF-8">${style}<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet"></head><body>${content}</body></html>`;
+  const blob = new Blob([full], { type: 'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'detail_page.html';
+  a.click();
+}
+
+// ── POSTER ──
+async function runPoster() {
+  if (!images.poster) return;
+  const title = document.getElementById('posterTitle').value.trim();
+  const sub = document.getElementById('posterSub').value.trim();
+  const styleMap = {
+    industrial: 'industrial style, dark metal tones, strong shadows, bold typography, technical feel',
+    luxury: 'luxury premium style, gold and dark tones, elegant layout, high-end product photography feel',
+    minimal: 'clean minimal white style, lots of white space, light and airy, modern sans-serif',
+    bold: 'bold impactful design, large typography dominant, high contrast, punchy and direct'
+  };
+  showLoading('poster');
+  clearError('poster');
+  try {
+    const styleDesc = styleMap[selectedStyle] || styleMap.industrial;
+    const prompt = `Create a professional e-commerce advertising poster for this product. 
+Style: ${styleDesc}.
+Main headline text on poster: "${title || 'Quality Product'}"
+Sub-text on poster: "${sub || ''}"
+Place the product prominently. The text should be clearly visible and well-designed. Make it look like a real professional marketing poster suitable for social media or trade catalogs.`;
+    const data = await callGemini([
+      { text: prompt },
+      { inlineData: { mimeType: 'image/jpeg', data: images.poster } }
+    ], true);
+    const b64 = getImageB64FromResponse(data);
+    if (!b64) throw new Error('AI 未返回图像，请重试');
+    showResult('poster', b64);
+  } catch (e) { showError('poster', e.message); }
+  finally { hideLoading('poster'); }
+}
+
+// ── HELPERS ──
+function showLoading(type) {
+  const map = { cutout:'cutoutLoading', bg:'bgLoading', detail:'detailLoading', poster:'posterLoading' };
+  document.getElementById(map[type]).classList.add('show');
+}
+function hideLoading(type) {
+  const map = { cutout:'cutoutLoading', bg:'bgLoading', detail:'detailLoading', poster:'posterLoading' };
+  document.getElementById(map[type]).classList.remove('show');
+}
+function showResult(type, b64) {
+  const imgId = type + 'Out';
+  const emptyId = type + 'Empty';
+  const actionsId = type + 'Actions';
+  const img = document.getElementById(imgId);
+  img.src = 'data:image/png;base64,' + b64;
+  img.classList.add('show');
+  document.getElementById(emptyId).style.display = 'none';
+  document.getElementById(actionsId).style.display = 'flex';
+}
+function showError(type, msg) {
+  const map = { cutout:'cutoutError', bg:'bgError', detail:'detailError', poster:'posterError' };
+  const el = document.getElementById(map[type]);
+  el.textContent = '⚠ ' + msg;
+  el.classList.add('show');
+}
+function clearError(type) {
+  const map = { cutout:'cutoutError', bg:'bgError', detail:'detailError', poster:'posterError' };
+  document.getElementById(map[type]).classList.remove('show');
+}
+function downloadResult(imgId, filename) {
+  const img = document.getElementById(imgId);
+  const a = document.createElement('a');
+  a.href = img.src;
+  a.download = filename;
+  a.click();
+}
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>

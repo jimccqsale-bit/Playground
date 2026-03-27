@@ -1,0 +1,52 @@
+{
+  "ar": {
+    "greeting": "مرحبا، شكرا لتواصلك مع YZ Spare Parts. نحن نوفر قطع غيار المقطورات ونصف المقطورات للمستوردين وتجار الجملة والموزعين.",
+    "ask_business_info": "يرجى إرسال اسم الشركة ونوع نشاطك التجاري والدولة.",
+    "ask_product_info": "يرجى إرسال رقم OEM أو صورة المنتج والكمية المطلوبة.",
+    "qualified": "شكرا لك. سيقوم فريق المبيعات لدينا بمراجعة طلبك والرد عليك قريبا.",
+    "low_quality": "نحن نخدم بشكل أساسي المستوردين وتجار الجملة والموزعين وورش الصيانة. إذا كنت تحتاج عرض سعر تجاري، يرجى إرسال اسم الشركة ورقم OEM أو صورة المنتج والكمية."
+  },
+  "en": {
+    "greeting": "Hello, thanks for contacting YZ Spare Parts. We supply trailer and semi-trailer spare parts for importers, wholesalers, distributors, and workshops.",
+    "ask_business_info": "Please send your country, company name, and buyer type.",
+    "ask_product_info": "Please send OEM number or product photo, and required quantity.",
+    "qualified": "Thank you. Our sales team will review your request and reply soon.",
+    "low_quality": "We mainly support importers, wholesalers, distributors, and workshops. If you need a business quotation, please send your company name, OEM number or product photo, and required quantity."
+  },
+  "ru": {
+    "greeting": "Здравствуйте, спасибо за обращение в YZ Spare Parts. Мы поставляем запчасти для прицепов и полуприцепов для импортеров, оптовиков, дистрибьюторов и сервисных мастерских.",
+    "ask_business_info": "Пожалуйста, отправьте страну, название компании и тип покупателя.",
+    "ask_product_info": "Пожалуйста, отправьте номер OEM или фото товара, а также требуемое количество.",
+    "qualified": "Спасибо. Наш отдел продаж проверит ваш запрос и скоро ответит.",
+    "low_quality": "Мы в основном работаем с импортерами, оптовиками, дистрибьюторами и мастерскими. Если вам нужно коммерческое предложение, отправьте название компании, номер OEM или фото товара и требуемое количество."
+  },
+  "kk": {
+    "greeting": "Сәлеметсіз бе, YZ Spare Parts компаниясына хабарласқаныңызға рахмет. Біз тіркеме және жартылай тіркеме қосалқы бөлшектерін импорттаушыларға, көтерме сатып алушыларға, дистрибьюторларға және шеберханаларға жеткіземіз.",
+    "ask_business_info": "Еліңізді, компания атауын және сатып алушы түрін жіберіңіз.",
+    "ask_product_info": "OEM нөмірін немесе өнімнің суретін және қажетті санын жіберіңіз.",
+    "qualified": "Рахмет. Біздің сату бөлімі сұранысыңызды қарап, жақын арада жауап береді.",
+    "low_quality": "Біз негізінен импорттаушылармен, көтерме сатып алушылармен, дистрибьюторлармен және шеберханалармен жұмыс істейміз. Коммерциялық ұсыныс қажет болса, компания атауын, OEM нөмірін немесе өнім суретін және қажетті санын жіберіңіз."
+  },
+  "ky": {
+    "greeting": "Салам, YZ Spare Parts менен байланышканыңыз үчүн рахмат. Биз чиркегич жана жарым чиркегич тетиктерин импорттоочуларга, дүң сатып алуучуларга, дистрибьюторлорго жана устаканаларга жеткиребиз.",
+    "ask_business_info": "Өлкөңүздү, компаниянын атын жана сатып алуучу түрүн жөнөтүңүз.",
+    "ask_product_info": "OEM номерин же товар сүрөтүн жана керектүү көлөмдү жөнөтүңүз.",
+    "qualified": "Рахмат. Биздин сатуу бөлүмүңүз сурооңузду карап чыгып, жакын арада жооп берет.",
+    "low_quality": "Биз негизинен импорттоочулар, дүң сатуучулар, дистрибьюторлор жана устаканалар менен иштейбиз. Коммерциялык сунуш керек болсо, компаниянын атын, OEM номерин же товар сүрөтүн жана керектүү көлөмдү жөнөтүңүз."
+  },
+  "es": {
+    "greeting": "Hola, gracias por contactar a YZ Spare Parts. Suministramos repuestos para remolques y semirremolques para importadores, mayoristas, distribuidores y talleres.",
+    "ask_business_info": "Por favor envíe su país, nombre de empresa y tipo de comprador.",
+    "ask_product_info": "Por favor envíe el número OEM o foto del producto y la cantidad requerida.",
+    "qualified": "Gracias. Nuestro equipo comercial revisará su solicitud y responderá pronto.",
+    "low_quality": "Trabajamos principalmente con importadores, mayoristas, distribuidores y talleres. Si necesita una cotización comercial, envíe el nombre de su empresa, el número OEM o foto del producto y la cantidad requerida."
+  },
+  "pt": {
+    "greeting": "Olá, obrigado por contactar a YZ Spare Parts. Fornecemos peças para reboques e semirreboques para importadores, atacadistas, distribuidores e oficinas.",
+    "ask_business_info": "Por favor envie seu país, nome da empresa e tipo de comprador.",
+    "ask_product_info": "Por favor envie o número OEM ou foto do produto e a quantidade necessária.",
+    "qualified": "Obrigado. Nossa equipe comercial vai analisar sua solicitação e responder em breve.",
+    "low_quality": "Trabalhamos principalmente com importadores, atacadistas, distribuidores e oficinas. Se precisar de uma cotação comercial, envie o nome da empresa, o número OEM ou foto do produto e a quantidade necessária."
+  }
+}
+
